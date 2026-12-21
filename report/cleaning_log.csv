@@ -1,0 +1,9 @@
+step_no,step_id,step,rows_before,rows_after,rows_removed,rows_affected,why
+1,load,Load raw orders.csv,340249,340249,0,0,"Every row in the file: orders, refund rows, test orders and duplicates."
+2,city_names,Standardise city names,340249,340249,0,102359,"13 spellings mapped to 4 cities (trim spaces, lower-case, then map aliases such as Bombay, BLR, Gurgaon, Hyd). No rows removed."
+3,utc_to_ist,Convert UTC timestamps to IST,340249,340249,0,102224,Rows from legacy_pos are stamped in UTC. Add 5 h 30 min so every row is in IST before tagging night (00:00 to 04:00 IST is 18:30 to 22:30 UTC the day before).
+4,exact_duplicates,Remove exact duplicate rows,340249,339116,1133,1133,All 15 raw columns match an earlier row: the same order written twice. Keep the first copy.
+5,near_duplicates,Remove near-duplicate rows,339116,336547,2569,2569,Same order_id and same values once the city is standardised and the time is in IST; only the spelling or the time zone of the copy differed. Keep the first copy.
+6,test_orders,Remove test orders,336547,335647,900,900,"Rows with is_test = True. They all belong to customer C_TEST_QA (not in customers.csv), have order ids starting with 'T' and GMV of 1.00."
+7,refunds,Net refund rows into their orders,335647,325642,10005,10005,"A refund is not an order. Each REFUNDED row (id '<order_id>-R', negative GMV) is moved onto its delivered order as refund_amount, then removed as a row. 66 refunds are full and 9,939 are partial; fully refunded orders stay delivered orders with net GMV 0."
+8,delivered_only,Keep delivered orders only,325642,316981,8661,8661,"The questions are on delivered orders. Removed: 8,661 CANCELLED."
