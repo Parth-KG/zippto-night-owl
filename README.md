@@ -23,6 +23,8 @@ make test      # checks on the cleaned data
 ```
 data/README.md        dataset link and file list (raw data is not committed)
 src/fetch_data.py     download and unzip the dataset
+src/explore.py        print the schema of every raw file
+src/load.py           read the raw files with explicit types
 src/clean.py          every cleaning step, logged with row counts
 src/answers.py        runs sql/qNN.sql and writes report/answers.md
 sql/                  one DuckDB query per question
