@@ -1,0 +1,31 @@
+# Zippto Night Owl: are late-night orders making or losing money?
+
+Zippto, a 10-minute grocery app, launched midnight-to-4 AM delivery in 4 cities on 28 Sep 2026 and waived the delivery fee for a random half of users. This repo cleans 16 weeks of order data, measures the unit economics of night orders, reads out the free-delivery experiment, and answers 12 business questions with one DuckDB query each.
+
+## How to run
+
+```bash
+make setup     # create .venv and install requirements
+make data      # download and unzip the dataset into data/raw/
+make clean     # clean the data, write data/clean/ and report/data_quality.md
+make answers   # run sql/qNN.sql and write report/answers.md
+make test      # checks on the cleaned data
+```
+
+## Definitions
+
+- **Night**: order placed 00:00 to 04:00 IST. Everything else is day.
+- **Since launch**: placed on or after 28 Sep 2026, 00:00 IST.
+- Answers use cleaned, delivered orders.
+
+## Layout
+
+```
+data/README.md        dataset link and file list (raw data is not committed)
+src/fetch_data.py     download and unzip the dataset
+src/clean.py          every cleaning step, logged with row counts
+src/answers.py        runs sql/qNN.sql and writes report/answers.md
+sql/                  one DuckDB query per question
+report/               data quality log, answer table, report, CFO memo
+tests/                checks on the cleaned data
+```

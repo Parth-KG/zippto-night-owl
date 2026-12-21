@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data: raw files are downloaded by `make data` (see data/README.md)
+data/raw/
+data/clean/
+
+# Private working notes
+notes/
+
+# OS
+.DS_Store
