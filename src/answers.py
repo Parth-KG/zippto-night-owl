@@ -44,6 +44,21 @@ def as_markdown(df):
     return "\n".join([head, sep, *rows])
 
 
+def py(v):
+    return v.item() if hasattr(v, "item") else v
+
+
+def as_summary(df):
+    """One line for the summary table: the last column is the answer metric."""
+    if df.shape == (1, 1):
+        return fmt(py(df.iat[0, 0]))
+    metric = df.columns[-1]
+    if len(df) == 1:
+        return f"{metric}: {fmt(py(df.iat[0, -1]))}"
+    label = next(c for c in df.columns if df[c].dtype == object or str(df[c].dtype).startswith("str"))
+    return f"{metric}: " + "; ".join(f"{r[label]} {fmt(py(r[metric]))}" for _, r in df.iterrows())
+
+
 def main():
     os.chdir(ROOT)  # the queries use paths relative to the repo root
     questions = read_questions()
@@ -54,9 +69,10 @@ def main():
             summary.append(f"| {q} | {text} | not answered yet |")
             continue
         query = path.read_text().strip()
-        answer = as_markdown(duckdb.sql(query).df())
-        print(f"Q{q}: {answer}")
-        short = answer if "\n" not in answer else "see below"
+        result = duckdb.sql(query).df()
+        answer = as_markdown(result)
+        short = as_summary(result)
+        print(f"Q{q}: {short}")
         summary.append(f"| {q} | {text} | {short} |")
         details += [f"### Q{q}. {text}", "", f"**Answer:** {answer}" if "\n" not in answer else f"**Answer:**\n\n{answer}",
                     "", f"Query: `sql/q{q:02d}.sql`", "", "```sql", query, "```", ""]
