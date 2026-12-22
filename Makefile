@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 
-.PHONY: setup data clean answers test
+.PHONY: setup data clean economics answers test
 
 setup:
 	python3 -m venv .venv
@@ -11,6 +11,9 @@ data:
 
 clean:
 	$(PY) src/clean.py
+
+economics:
+	$(PY) src/economics.py
 
 answers:
 	$(PY) src/answers.py

@@ -8,6 +8,7 @@ Zippto, a 10-minute grocery app, launched midnight-to-4 AM delivery in 4 cities 
 make setup     # create .venv and install requirements
 make data      # download and unzip the dataset into data/raw/
 make clean     # clean the data, write data/clean/ and report/data_quality.md
+make economics # margin per order, write report/economics.md
 make answers   # run sql/qNN.sql and write report/answers.md
 make test      # checks on the cleaned data
 ```
@@ -18,6 +19,17 @@ make test      # checks on the cleaned data
 - **Since launch**: placed on or after 28 Sep 2026, 00:00 IST.
 - Answers use cleaned, delivered orders.
 
+## Contribution margin per order
+
+```
+net revenue   = 22% x (GMV - discount) + delivery fee
+contribution  = net revenue - rider cost (by IST hour) - packaging - night store cost
+```
+
+- Rates come from `cost_sheet.json` and `cost_rider_by_hour.csv`.
+- Night store cost: every night-enabled store, every night since launch, a fixed cost per store-night, including nights with no orders. Each store-night's cost is shared equally by its night orders; a store-night with no orders is charged to the night orders of its city.
+- Refunds are not in the margin formula; `report/economics.md` shows their effect as a sensitivity.
+
 ## Layout
 
 ```
@@ -26,6 +38,7 @@ src/fetch_data.py     download and unzip the dataset
 src/explore.py        print the schema of every raw file
 src/load.py           read the raw files with explicit types
 src/clean.py          every cleaning step, logged with row counts
+src/economics.py      contribution margin per order and the M2 tables
 src/answers.py        runs sql/qNN.sql and writes report/answers.md
 sql/                  one DuckDB query per question
 report/               data quality log, answer table, report, CFO memo
