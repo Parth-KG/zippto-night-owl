@@ -9,6 +9,7 @@ make setup     # create .venv and install requirements
 make data      # download and unzip the dataset into data/raw/
 make clean     # clean the data, write data/clean/ and report/data_quality.md
 make economics # margin per order, write report/economics.md
+make experiment # free delivery vs control, write report/experiment.md
 make answers   # run sql/qNN.sql and write report/answers.md
 make test      # checks on the cleaned data
 ```
@@ -30,6 +31,13 @@ contribution  = net revenue - rider cost (by IST hour) - packaging - night store
 - Night store cost: every night-enabled store, every night since launch, a fixed cost per store-night, including nights with no orders. Each store-night's cost is shared equally by its night orders; a store-night with no orders is charged to the night orders of its city.
 - Refunds are not in the margin formula; `report/economics.md` shows their effect as a sensitivity.
 
+## Experiment: free delivery vs control
+
+- The unit is the assigned customer, including those who never ordered, because customers were randomised.
+- Primary metric: night orders per assigned customer since launch. Everything else is secondary.
+- 95% intervals come from a bootstrap over customers with a fixed seed; p-values from a z-test on customer-level data.
+- Margin is compared before night store cost, because that cost is fixed and shared by both groups.
+
 ## Layout
 
 ```
@@ -39,6 +47,7 @@ src/explore.py        print the schema of every raw file
 src/load.py           read the raw files with explicit types
 src/clean.py          every cleaning step, logged with row counts
 src/economics.py      contribution margin per order and the M2 tables
+src/experiment.py     free delivery vs control: balance, effects, novelty, policy view
 src/answers.py        runs sql/qNN.sql and writes report/answers.md
 sql/                  one DuckDB query per question
 report/               data quality log, answer table, report, CFO memo
