@@ -27,7 +27,7 @@ def fmt(v):
     if isinstance(v, int):
         return f"{v:,}"
     if isinstance(v, float):
-        return f"{v:,.2f}"
+        return f"{v:.4f}" if abs(v) < 1 else f"{v:,.2f}"  # small rates need 4 decimals
     return str(v)
 
 
@@ -49,12 +49,12 @@ def py(v):
 
 
 def as_summary(df):
-    """One line for the summary table: the last column is the answer metric."""
+    """One line for the summary table. With several rows, the last column is the answer metric."""
     if df.shape == (1, 1):
         return fmt(py(df.iat[0, 0]))
     metric = df.columns[-1]
     if len(df) == 1:
-        return f"{metric}: {fmt(py(df.iat[0, -1]))}"
+        return "; ".join(f"{c}: {fmt(py(df.iat[0, i]))}" for i, c in enumerate(df.columns))
     label = next(c for c in df.columns if df[c].dtype == object or str(df[c].dtype).startswith("str"))
     return f"{metric}: " + "; ".join(f"{r[label]} {fmt(py(r[metric]))}" for _, r in df.iterrows())
 
