@@ -2,6 +2,10 @@
 
 Zippto, a 10-minute grocery app, launched midnight-to-4 AM delivery in 4 cities on 28 Sep 2026 and waived the delivery fee for a random half of users. This repo cleans 16 weeks of order data, measures the unit economics of night orders, reads out the free-delivery experiment, and answers 12 business questions with one DuckDB query each.
 
+**Live dashboard:** https://zippto-night-owl-06.streamlit.app/ (if it has gone to sleep, click "Yes, get this app back up!" and give it a minute)
+
+**Reports:** [data quality](report/data_quality.md), [unit economics](report/economics.md), [the 12 answers](report/answers.md), [experiment](report/experiment.md)
+
 ## How to run
 
 ```bash
