@@ -111,6 +111,11 @@ def bars(table, x, metric, title, order=None):
     return base.mark_bar(color=BLUE, cornerRadiusEnd=4, size=26).properties(height=280, title=title)
 
 
+def tile_row():
+    """Tiles side by side that wrap to a new line in a narrow window, so no number is cut off."""
+    return st.container(horizontal=True, gap="large")
+
+
 # ---------- the CFO answer ----------
 
 def cfo_answer(top):
@@ -122,25 +127,25 @@ def cfo_answer(top):
 
     with a:
         st.markdown("**Margin per order since launch**")
-        x, y = st.columns(2)
-        x.metric("Night", f"Rs {top['night_margin']:,.2f}")
-        y.metric("Day", f"Rs {top['day_margin']:,.2f}")
+        tiles = tile_row()
+        tiles.metric("Night", f"Rs {top['night_margin']:,.2f}", width="content")
+        tiles.metric("Day", f"Rs {top['day_margin']:,.2f}", width="content")
         st.write(f"A night order makes Rs {top['night_margin_before_store']:.2f} before the cost of keeping the store open at "
                  f"night. That cost turns it into a loss: Rs {top['night_total']:,.0f} in total since launch.")
 
     with b:
         st.markdown("**Orders per store per night**")
-        x, y = st.columns(2)
-        x.metric("Needed to break even", f"about {top['break_even_orders']:.0f}")
-        y.metric("Actual average", f"{top['actual_orders']:.1f}")
+        tiles = tile_row()
+        tiles.metric("Needed to break even", f"about {top['break_even_orders']:.0f}", width="content")
+        tiles.metric("Actual average", f"{top['actual_orders']:.1f}", width="content")
         st.write(f"Each open store costs Rs {top['store_cost_per_store_night']:,.0f} a night whether or not orders come in. "
                  f"The average is over {top['store_nights']:,} store-nights.")
 
     with c:
         st.markdown("**Free night delivery**")
-        x, y = st.columns(2)
-        x.metric("Lift in night orders", f"{top['lift_pct']:.2f}%")
-        y.metric("Change in night profit", f"Rs {top['free_delivery_change']:,.0f}")
+        tiles = tile_row()
+        tiles.metric("Lift in night orders", f"{top['lift_pct']:.2f}%", width="content")
+        tiles.metric("Change in night profit", f"Rs {top['free_delivery_change']:,.0f}", width="content")
         st.write(f"The change compares everyone getting it with no one getting it. The lift faded from {first['lift_pct']:.1f}% in launch week to {round(last['lift_pct'], 1) + 0.0:.1f}% in the last week. "
                  f"It would need to be {top['break_even_lift_pct']:.1f}% to pay for the Rs {top['fee']:.0f} fee given up.")
 
@@ -214,9 +219,10 @@ with_store_cost = group is None
 name = {MARGIN: MARGIN if with_store_cost else MARGIN_BEFORE}  # the label follows the number
 total = measures(rows.sum(numeric_only=True).to_frame().T, with_store_cost).iloc[0].to_dict()
 total["Repeat rate (%)"] = repeat_rate(repeat, city, store, hours, weeks, group)
-for column, metric in zip(st.columns(len(METRICS)), METRICS):
+tiles = tile_row()
+for metric in METRICS:
     metric = name.get(metric, metric)
-    column.metric(metric, show(total[metric], metric))
+    tiles.metric(metric, show(total[metric], metric), width="content")
 if not with_store_cost:
     st.caption("Margin is before night store cost here: that cost is fixed and shared by both groups, so it is not split between them.")
 
