@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 
-.PHONY: setup data clean economics experiment answers test
+.PHONY: setup data clean economics experiment dashboard-data dashboard answers test
 
 setup:
 	python3 -m venv .venv
@@ -17,6 +17,12 @@ economics:
 
 experiment:
 	$(PY) src/experiment.py
+
+dashboard-data:
+	$(PY) src/dashboard_data.py
+
+dashboard:
+	$(PY) -m streamlit run app/streamlit_app.py
 
 answers:
 	$(PY) src/answers.py

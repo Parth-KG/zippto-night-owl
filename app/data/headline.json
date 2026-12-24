@@ -1,0 +1,96 @@
+{
+ "launch_week": 9,
+ "margin_rate": 0.22,
+ "promised_minutes": {
+  "night": [
+   15
+  ],
+  "day": [
+   10
+  ]
+ },
+ "night_margin": -21.521774515216574,
+ "day_margin": 97.17427785265579,
+ "night_total": -631513.4295999999,
+ "night_margin_before_store": 48.70962650035784,
+ "store_cost_per_store_night": 2300.0,
+ "store_nights": 896,
+ "break_even_orders": 47.21859240663862,
+ "actual_orders": 32.74888392857143,
+ "free_orders_per_user": 0.74670585,
+ "control_orders_per_user": 0.65012917,
+ "lift_pct": 14.854998,
+ "lift_ci_pct": [
+  10.22086,
+  19.787248
+ ],
+ "break_even_lift_pct": 66.365996,
+ "free_delivery_change": -524050.24,
+ "fee": 25.0,
+ "bridge": {
+  "fee_given_up": -682636,
+  "extra_orders": 151128,
+  "basket": 5967,
+  "promo": 1491,
+  "rider_and_packaging": 0,
+  "store_cost_saving": 0
+ },
+ "weekly_lift": [
+  {
+   "week": 9,
+   "starts": "28 Sep",
+   "lift_pct": 36.573467,
+   "low": 27.056583,
+   "high": 46.861895
+  },
+  {
+   "week": 10,
+   "starts": "05 Oct",
+   "lift_pct": 27.188181,
+   "low": 18.238538,
+   "high": 37.037052
+  },
+  {
+   "week": 11,
+   "starts": "12 Oct",
+   "lift_pct": 12.046574,
+   "low": 4.1001822,
+   "high": 20.4809
+  },
+  {
+   "week": 12,
+   "starts": "19 Oct",
+   "lift_pct": 14.423409,
+   "low": 6.2204104,
+   "high": 23.010647
+  },
+  {
+   "week": 13,
+   "starts": "26 Oct",
+   "lift_pct": 10.190613,
+   "low": 2.3502721,
+   "high": 18.747841
+  },
+  {
+   "week": 14,
+   "starts": "02 Nov",
+   "lift_pct": 12.509288,
+   "low": 4.4827833,
+   "high": 21.100921
+  },
+  {
+   "week": 15,
+   "starts": "09 Nov",
+   "lift_pct": 7.4668496,
+   "low": -0.41402272,
+   "high": 15.970998
+  },
+  {
+   "week": 16,
+   "starts": "16 Nov",
+   "lift_pct": -0.028863976,
+   "low": -7.1349028,
+   "high": 7.5225633
+  }
+ ]
+}
