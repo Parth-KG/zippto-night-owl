@@ -10,8 +10,10 @@ make data      # download and unzip the dataset into data/raw/
 make clean     # clean the data, write data/clean/ and report/data_quality.md
 make economics # margin per order, write report/economics.md
 make experiment # free delivery vs control, write report/experiment.md
+make dashboard-data # write the small aggregated files in app/data/
 make answers   # run sql/qNN.sql and write report/answers.md
-make test      # checks on the cleaned data
+make test      # checks on the data, the answers, the experiment and the dashboard
+make dashboard # open the dashboard locally (needs only the committed files)
 ```
 
 ## Definitions
@@ -38,6 +40,16 @@ contribution  = net revenue - rider cost (by IST hour) - packaging - night store
 - 95% intervals come from a bootstrap over customers with a fixed seed; p-values from a z-test on customer-level data.
 - Margin is compared before night store cost, because that cost is fixed and shared by both groups.
 
+## Dashboard
+
+`app/streamlit_app.py` shows orders, GMV, AOV, margin per order, repeat rate and on-time %, with filters for city, store, hour band, week and experiment group. Click a city row to see its stores.
+
+- It reads only `app/data/`, written by `src/dashboard_data.py`: totals by date, hour band, store and experiment group. No customer rows or customer ids.
+- The files hold sums and counts, never averages, so every filter adds up first and divides once.
+- The repeat rate cannot be added up over weeks, hours or stores, so it is counted from the orders for every filter combination.
+- With one experiment group selected, margin is shown before night store cost, because that cost is shared by both groups.
+- `tests/test_dashboard.py` runs the app, sets the filters and compares what it shows with `report/answers.md`.
+
 ## Layout
 
 ```
@@ -48,8 +60,10 @@ src/load.py           read the raw files with explicit types
 src/clean.py          every cleaning step, logged with row counts
 src/economics.py      contribution margin per order and the M2 tables
 src/experiment.py     free delivery vs control: balance, effects, novelty, policy view
+src/dashboard_data.py totals for the dashboard, written to app/data/
+app/streamlit_app.py  the dashboard; app/requirements.txt is what it needs
 src/answers.py        runs sql/qNN.sql and writes report/answers.md
 sql/                  one DuckDB query per question
 report/               data quality log, answer table, report, CFO memo
-tests/                checks on the cleaned data
+tests/                checks on the data, the answers, the experiment and the dashboard
 ```

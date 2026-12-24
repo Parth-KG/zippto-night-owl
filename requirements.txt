@@ -4,3 +4,5 @@ duckdb>=1.1
 pyarrow>=16
 scipy>=1.13
 pytest>=8
+streamlit>=1.69
+altair>=6

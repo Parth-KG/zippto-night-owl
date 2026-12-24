@@ -1,0 +1,5 @@
+# Only what the dashboard needs. The analysis uses requirements.txt in the repo root.
+streamlit==1.69.0
+pandas==3.1.2
+pyarrow==26.0.1
+altair==6.4.0
