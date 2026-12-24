@@ -22,6 +22,7 @@ import pandas as pd
 from scipy import stats
 
 from clean import CLEAN, LAUNCH, REPORT, WEEK1_START
+from load import load_cost_sheet
 
 SEED = 42
 N_BOOT = 10_000
@@ -61,6 +62,7 @@ def build_users(om, experiment, customers):
     u["night_orders"] = per_customer(night)
     u["night_user"] = (u["night_orders"] > 0).astype(float)
     u["night_gmv"] = per_customer(night, "gmv")
+    u["night_discount"] = per_customer(night, "discount")
     u["night_margin"] = per_customer(night, "margin_before_store")
     u["day_orders"] = per_customer(day)
     u["all_margin"] = u["night_margin"] + per_customer(day, "margin_before_store")
@@ -183,11 +185,28 @@ def adjusted_lift(u, boot):
             "lift_ci_pct": ci(100 * (reps[FREE] / reps[CONTROL] - 1))}
 
 
-def policy(u, boot, eff, night, store_cost, n_weeks):
+def whole_rupees(parts, total):
+    """Round the parts to whole rupees so that they still add up to the rounded total.
+
+    Rounding each part on its own can leave the sum a rupee or two off. Here every
+    part is rounded down, then the missing rupees go to the largest fractions.
+    """
+    out = {k: int(np.floor(v)) for k, v in parts.items()}
+    missing = round(total) - sum(out.values())
+    for k in sorted(parts, key=lambda k: parts[k] - out[k], reverse=True)[:missing]:
+        out[k] += 1
+    return out
+
+
+def policy(u, boot, eff, night, store_cost, n_weeks, margin_rate):
     """Night P&L since launch if every assigned user had free delivery, against if nobody did.
 
     Each group's average per user is applied to all assigned users. The store cost is
     the same in both cases: the stores are open either way.
+
+    The bridge explains the change. On the orders that would have come anyway, it takes
+    the difference between the groups in each cost line, per order. The extra orders
+    then count at the full margin of a free-delivery order.
     """
     n = len(u)
     orders, per_order, per_user = eff["frequency"], eff["margin_per_order"], eff["margin_per_user"]
@@ -203,17 +222,39 @@ def policy(u, boot, eff, night, store_cost, n_weeks):
     nobody, everyone = scenario(CONTROL), scenario(FREE)
     base, extra = nobody["night_orders"], everyone["night_orders"] - nobody["night_orders"]
     last_week_diff = compare(u, "night_margin_last_week")["diff"]
+    change = everyone["night_pnl"] - nobody["night_pnl"]
+
+    lines = night.groupby("experiment_group")[["gmv", "discount", "delivery_fee", "rider_cost", "packaging_cost"]].mean()
+    gap = lines.loc[FREE] - lines.loc[CONTROL]  # per order, free delivery minus control
+    bridge = {
+        "fee_given_up": base * gap["delivery_fee"],
+        "extra_orders": extra * per_order[FREE],
+        "basket": base * margin_rate * gap["gmv"],
+        "promo": -base * margin_rate * gap["discount"],
+        "rider_and_packaging": -base * (gap["rider_cost"] + gap["packaging_cost"]),
+        "store_cost_saving": nobody["store_cost"] - everyone["store_cost"],
+    }
+    assert np.isclose(sum(bridge.values()), change), "the bridge does not add up to the change"
+
+    # Basket and promo together, in every bootstrap resample: is it more than noise?
+    b_orders = {g: boot[g]["night_orders"] for g in (FREE, CONTROL)}
+    b_mix = (boot[FREE]["night_margin"] / b_orders[FREE] - boot[CONTROL]["night_margin"] / b_orders[CONTROL] + fee)
+    mix = bridge["basket"] + bridge["promo"]
+    extra_needed = -(change - bridge["extra_orders"]) / per_order[FREE]
     return {
         "users": n, "fee": fee, "nobody_free": nobody, "everyone_free": everyone,
-        "pnl_change": everyone["night_pnl"] - nobody["night_pnl"],
+        "pnl_change": change,
         "pnl_change_ci": ci(n * (boot[FREE]["night_margin"] / boot[FREE]["users"]
                                  - boot[CONTROL]["night_margin"] / boot[CONTROL]["users"])),
         "extra_orders": extra,
-        "fee_given_up": -fee * base,
-        "margin_on_extra_orders": extra * per_order[FREE],
-        "basket_and_promo": base * (per_order[FREE] - (per_order[CONTROL] - fee)),
-        "break_even_lift_pct": 100 * (per_order[CONTROL] / per_order[FREE] - 1),
-        "weekly_change_whole_period": (everyone["night_pnl"] - nobody["night_pnl"]) / n_weeks,
+        "bridge": bridge,
+        "bridge_rupees": whole_rupees(bridge, change),
+        "basket_and_promo": mix,
+        "basket_and_promo_ci": ci(n * b_orders[CONTROL] / boot[CONTROL]["users"] * b_mix),
+        "break_even_extra_orders": extra_needed,
+        "break_even_lift_pct": 100 * extra_needed / base,
+        "break_even_lift_same_basket_pct": 100 * (per_order[CONTROL] / (per_order[CONTROL] - fee) - 1),
+        "weekly_change_whole_period": change / n_weeks,
         "weekly_change_last_week_rate": n * last_week_diff,
     }
 
@@ -255,7 +296,8 @@ def main():
         "effects": eff,
         "novelty": novelty(users, boot, weeks),
         "adjusted_lift": adjusted_lift(users, boot),
-        "policy": policy(users, boot, eff, night, float(store_nights["store_cost"].sum()), len(weeks)),
+        "policy": policy(users, boot, eff, night, float(store_nights["store_cost"].sum()), len(weeks),
+                         load_cost_sheet()["gross_margin_on_goods"]),
         "integrity": integrity(users, om),
         "actual_night_pnl": float(night["contribution"].sum()),
     }
@@ -324,10 +366,14 @@ def write_report(res):
     secondary = [m for m in e.values() if m["role"] == "secondary"]
     strict = 0.05 / len(secondary)
 
+    bridge = pol["bridge_rupees"]
+    mix = bridge["basket"] + bridge["promo"]
+    mix_is_noise = pol["basket_and_promo_ci"][0] <= 0 <= pol["basket_and_promo_ci"][1]
     cfo = (f"**{'Yes' if pays else 'No'}: giving everyone free night delivery would have made the night P&L since launch "
            f"Rs {abs(pol['pnl_change']):,.0f} {'better' if pays else 'worse'}** (Rs {everyone['night_pnl']:,.0f} against "
-           f"Rs {nobody['night_pnl']:,.0f} with no free delivery), because the extra orders bring in "
-           f"Rs {pol['margin_on_extra_orders']:,.0f} while the waived Rs {pol['fee']:.0f} fee costs Rs {-pol['fee_given_up']:,.0f}.")
+           f"Rs {nobody['night_pnl']:,.0f} with no free delivery), because the waived "
+           f"Rs {pol['fee']:.0f} fee costs Rs {-bridge['fee_given_up']:,}, while the extra orders bring in only Rs {bridge['extra_orders']:,} and "
+           f"basket and promo differences between the groups {'add' if mix >= 0 else 'take away'} Rs {abs(mix):,}.")
 
     lines = [
         "# Experiment readout: free night delivery vs control (M4)",
@@ -406,11 +452,20 @@ def write_report(res):
         "Where the change comes from:",
         "",
         *table(["cause", "Rs"], [
-            [f"Rs {pol['fee']:.0f} fee given up on orders that would have come anyway", f"{pol['fee_given_up']:,.0f}"],
-            [f"Margin on the {pol['extra_orders']:,.0f} extra orders", f"{pol['margin_on_extra_orders']:,.0f}"],
-            ["Small differences in basket and promo use", f"{pol['basket_and_promo']:,.0f}"],
-            ["Saving on store cost", num(nobody["store_cost"] - everyone["store_cost"], 0)],
-            ["**Total change**", f"**{pol['pnl_change']:,.0f}**"]]),
+            [f"Rs {pol['fee']:.0f} fee given up on orders that would have come anyway", f"{bridge['fee_given_up']:,}"],
+            [f"Margin on the {pol['extra_orders']:,.0f} extra orders", f"{bridge['extra_orders']:,}"],
+            [f"Basket size (AOV {e['aov'][FREE]:.2f} against {e['aov'][CONTROL]:.2f})", f"{bridge['basket']:,}"],
+            ["Promo discounts (free delivery against control)", f"{bridge['promo']:,}"],
+            ["Rider and packaging cost per order", f"{bridge['rider_and_packaging']:,}"],
+            ["Saving on store cost", f"{bridge['store_cost_saving']:,}"],
+            ["**Total change**", f"**{sum(bridge.values()):,}**"]]),
+        "",
+        "The lines are rounded to whole rupees together, so they add up to the total exactly.",
+        "",
+        f"The basket and promo lines come from the {nobody['night_orders']:,.0f} orders that would have come anyway: free-delivery orders "
+        f"had a slightly different basket and discount. Together they are Rs {mix:,} (95% CI Rs {span(pol['basket_and_promo_ci'], 0)}), "
+        + ("which cannot be told apart from zero." if mix_is_noise else "which is more than chance.")
+        + " They are listed so the bridge adds up, not as an effect of free delivery." * mix_is_noise,
         "",
         f"95% CI for the total change: Rs {span(pol['pnl_change_ci'], 0)}.",
         "",
@@ -418,9 +473,11 @@ def write_report(res):
         f"Rs {nobody['store_cost_per_order']:.2f} to Rs {everyone['store_cost_per_order']:.2f}, but the total store bill stays "
         f"Rs {everyone['store_cost']:,.0f}, so no rupee is saved. Only the margin on extra orders can pay for the fee.",
         "",
-        f"**Break-even:** free delivery pays for itself only if night orders per user rise by at least "
-        f"{pol['break_even_lift_pct']:.1f}%. The measured lift is {freq['lift_pct']:.2f}%, and the top of its interval is "
-        f"{freq['lift_ci_pct'][1]:.2f}%.",
+        f"**Break-even:** with the same bridge, the extra orders must cover the fee given up less the basket and promo lines: "
+        f"Rs {-bridge['fee_given_up'] - mix:,} at Rs {e['margin_per_order'][FREE]:.2f} an order is {pol['break_even_extra_orders']:,.0f} extra orders, "
+        f"a lift of **{pol['break_even_lift_pct']:.1f}%**. The measured lift is {freq['lift_pct']:.2f}% ({pol['extra_orders']:,.0f} orders), and the top "
+        f"of its interval is {freq['lift_ci_pct'][1]:.2f}%. If both groups had the same basket and promo use, break-even would be "
+        f"{pol['break_even_lift_same_basket_pct']:.1f}%, so the answer does not depend on those two lines.",
         "",
         f"At the last week's order rates the loss is larger: Rs {pol['weekly_change_last_week_rate']:,.0f} a week, against an "
         f"average of Rs {pol['weekly_change_whole_period']:,.0f} a week over the whole period.",

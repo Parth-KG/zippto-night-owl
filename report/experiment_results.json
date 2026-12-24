@@ -308,10 +308,30 @@
    -453093.1
   ],
   "extra_orders": 4056.2203,
-  "fee_given_up": -682635.63,
-  "margin_on_extra_orders": 151128.21,
+  "bridge": {
+   "fee_given_up": -682635.63,
+   "extra_orders": 151128.21,
+   "basket": 5966.4567,
+   "promo": 1490.7211,
+   "rider_and_packaging": -0.0,
+   "store_cost_saving": 0.0
+  },
+  "bridge_rupees": {
+   "fee_given_up": -682636,
+   "extra_orders": 151128,
+   "basket": 5967,
+   "promo": 1491,
+   "rider_and_packaging": 0,
+   "store_cost_saving": 0
+  },
   "basket_and_promo": 7457.1778,
+  "basket_and_promo_ci": [
+   -24386.044,
+   38535.247
+  ],
+  "break_even_extra_orders": 18121.517,
   "break_even_lift_pct": 66.365996,
+  "break_even_lift_same_basket_pct": 67.594456,
   "weekly_change_whole_period": -65506.28,
   "weekly_change_last_week_rate": -91132.913
  },

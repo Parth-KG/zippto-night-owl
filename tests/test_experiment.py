@@ -6,6 +6,7 @@ Run `make clean economics experiment` first, then `make test`.
 
 import contextlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -137,8 +138,39 @@ def test_policy_view(per_user, res):
     store_cost = pd.read_parquet(CLEAN / "store_nights.parquet")["store_cost"].sum()
     assert np.isclose(pol["nobody_free"]["night_pnl"], n * mean["control"] - store_cost)
     assert np.isclose(pol["everyone_free"]["night_pnl"], n * mean["free_delivery"] - store_cost)
-    parts = pol["fee_given_up"] + pol["margin_on_extra_orders"] + pol["basket_and_promo"]
-    assert np.isclose(parts, pol["pnl_change"])
+
+
+def test_bridge_components_sum_to_headline(res):
+    """In full precision, and in the whole rupees that are printed."""
+    pol = res["policy"]
+    assert abs(sum(pol["bridge"].values()) - pol["pnl_change"]) < 0.1  # results are stored to 8 digits
+    assert sum(pol["bridge_rupees"].values()) == round(pol["pnl_change"])
+    for name, value in pol["bridge"].items():
+        assert abs(pol["bridge_rupees"][name] - value) < 1
+
+
+def test_bridge_lines_recomputed_from_orders(assigned, night, res):
+    cost = json.loads((ROOT / "data" / "raw" / "cost_sheet.json").read_text())
+    group = night["customer_id"].map(assigned)
+    f, c = night[group == "free_delivery"], night[group == "control"]
+    base = len(assigned) * len(c) / (assigned == "control").sum()
+    extra = len(assigned) * len(f) / (assigned == "free_delivery").sum() - base
+    rate = cost["gross_margin_on_goods"]
+    expected = {"fee_given_up": base * (f["delivery_fee"].mean() - c["delivery_fee"].mean()),
+                "extra_orders": extra * f["margin"].mean(),
+                "basket": base * rate * (f["gmv"].mean() - c["gmv"].mean()),
+                "promo": base * rate * (c["discount"].mean() - f["discount"].mean())}
+    for name, value in expected.items():
+        assert np.isclose(res["policy"]["bridge"][name], value), name
+
+
+def test_cfo_sentence_reconciles(res):
+    """The rupee amounts in the printed CFO sentence add up to its headline."""
+    text = (ROOT / "report" / "experiment.md").read_text()
+    sentence = next(line for line in text.splitlines() if line.startswith("- **Does it pay?**"))
+    worse, everyone, nobody, _, fee, extra, mix = (int(x.replace(",", "")) for x in re.findall(r"Rs (-?[\d,]*\d)", sentence))
+    assert everyone - nobody == -worse
+    assert -fee + extra + mix == -worse
 
 
 def test_break_even_lift(res):
