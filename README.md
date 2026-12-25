@@ -4,7 +4,11 @@ Zippto, a 10-minute grocery app, launched midnight-to-4 AM delivery in 4 cities 
 
 **Live dashboard:** https://zippto-night-owl-06.streamlit.app/ (if it has gone to sleep, click "Yes, get this app back up!" and give it a minute)
 
-**Reports:** [data quality](report/data_quality.md), [unit economics](report/economics.md), [the 12 answers](report/answers.md), [experiment](report/experiment.md)
+**Full report:** [report.pdf](report/report.pdf) (or as [Markdown](report/report.md))
+
+**CFO memo:** [one page](report/cfo_memo.md)
+
+**Parts of the report:** [the 12 answers](report/answers.md), [data quality](report/data_quality.md), [unit economics](report/economics.md), [experiment](report/experiment.md)
 
 ## How to run
 
@@ -16,7 +20,9 @@ make economics # margin per order, write report/economics.md
 make experiment # free delivery vs control, write report/experiment.md
 make dashboard-data # write the small aggregated files in app/data/
 make answers   # run sql/qNN.sql and write report/answers.md
-make test      # checks on the data, the answers, the experiment and the dashboard
+make memo      # write report/cfo_memo.md from the results
+make report    # draw the charts, write report/report.md and print report/report.pdf (needs Google Chrome)
+make test      # checks on the data, the answers, the experiment, the dashboard and the report
 make dashboard # open the dashboard locally (needs only the committed files)
 ```
 
@@ -54,6 +60,12 @@ contribution  = net revenue - rider cost (by IST hour) - packaging - night store
 - With one experiment group selected, margin is shown before night store cost, because that cost is shared by both groups.
 - `tests/test_dashboard.py` runs the app, sets the filters and compares what it shows with `report/answers.md`.
 
+## Report and CFO memo
+
+- `src/report.py` joins the report files into one document. It calculates nothing: the text reads every number from the result files.
+- `src/memo.py` stops if the data no longer supports the decision, for example if a store in a paused city starts to make money.
+- `tests/test_report.py` compares every number in the memo and the report with its source, checks that the free delivery bridge adds up, and fails if a number is typed into the text.
+
 ## Layout
 
 ```
@@ -67,7 +79,10 @@ src/experiment.py     free delivery vs control: balance, effects, novelty, polic
 src/dashboard_data.py totals for the dashboard, written to app/data/
 app/streamlit_app.py  the dashboard; app/requirements.txt is what it needs
 src/answers.py        runs sql/qNN.sql and writes report/answers.md
+src/memo.py           the one-page CFO memo
+src/charts.py         the three charts in the report
+src/report.py         joins everything into report/report.md and report/report.pdf (style: src/report.css)
 sql/                  one DuckDB query per question
-report/               data quality log, answer table, report, CFO memo
-tests/                checks on the data, the answers, the experiment and the dashboard
+report/               the full report, CFO memo, answer table, and the tables and results behind them
+tests/                checks on the data, the answers, the experiment, the dashboard and the report
 ```
