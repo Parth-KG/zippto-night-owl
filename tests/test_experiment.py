@@ -179,6 +179,24 @@ def test_break_even_lift(res):
     assert np.isclose((1 + lift) * m["free_delivery"], m["control"])
 
 
+def test_fee_on_by_city(assigned, night, res):
+    """If everyone pays the fee: control orders per control user, times all users, city by city."""
+    city = pd.read_parquet(CLEAN / "customers.parquet").set_index("customer_id")["city"].reindex(assigned.index)
+    control = night[night["customer_id"].map(assigned) == "control"]
+    store_nights = pd.read_parquet(CLEAN / "store_nights.parquet")
+    for name, got in res["fee_on_by_city"]["cities"].items():
+        here = control[control["city"] == name]
+        scale = (city == name).sum() / ((city == name) & (assigned == "control")).sum()
+        cost = store_nights[store_nights["city"] == name]["store_cost"]
+        assert np.isclose(got["night_pnl"], here["margin"].sum() * scale - cost.sum())
+        assert np.isclose(got["orders_per_store_night"], len(here) * scale / len(cost))
+        low, high = got["night_pnl_ci"]
+        assert low < got["night_pnl"] < high
+    fee_on = res["fee_on_by_city"]
+    assert np.isclose(fee_on["break_even_orders"], store_nights["store_cost"].mean() / control["margin"].mean())
+    assert sorted(fee_on["losing"]["cities"] + fee_on["rest"]["cities"]) == sorted(fee_on["cities"])
+
+
 def test_actual_night_pnl_matches_m2(per_user, res):
     store_cost = pd.read_parquet(CLEAN / "store_nights.parquet")["store_cost"].sum()
     m2 = pd.read_parquet(CLEAN / "order_margin.parquet").query("is_night and since_launch")["contribution"].sum()

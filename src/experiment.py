@@ -15,14 +15,12 @@ Outputs
 - report/experiment.md                  the M4 readout
 """
 
-import json
-
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from clean import CLEAN, LAUNCH, REPORT, WEEK1_START
-from load import load_cost_sheet
+from load import load_cost_sheet, rounded, save_results
 
 SEED = 42
 N_BOOT = 10_000
@@ -259,6 +257,36 @@ def policy(u, boot, eff, night, store_cost, n_weeks, margin_rate):
     }
 
 
+def fee_on_by_city(u, store_nights):
+    """The night result in each city if every user paid the fee (the control group's terms).
+
+    Same method as `policy`, one city at a time: the control users' average, applied to
+    all assigned users of that city, minus the cost of that city's store-nights. A city
+    whose whole interval is below zero loses money even with the fee on.
+    """
+    cost = store_nights.groupby("city")["store_cost"].agg(["sum", "size"])
+    cities, reps = {}, {}
+    for i, (city, g) in enumerate(u.groupby("city")):
+        control = g[g["experiment_group"] == CONTROL]
+        orders, margin = (len(g) * control[c].mean() for c in ("night_orders", "night_margin"))
+        boot = bootstrap_sums(g, ["night_margin"], seed=SEED + i)[CONTROL]  # own seed: the cities are added up below
+        reps[city] = len(g) * boot["night_margin"] / boot["users"] - cost.loc[city, "sum"]
+        cities[city] = {"users": len(g), "night_orders": orders,
+                        "orders_per_store_night": orders / cost.loc[city, "size"],
+                        "margin_before_store": margin, "store_cost": cost.loc[city, "sum"],
+                        "night_pnl": margin - cost.loc[city, "sum"], "night_pnl_ci": ci(reps[city]),
+                        "pnl_per_order": (margin - cost.loc[city, "sum"]) / orders}
+    out = {"cities": cities}
+    loses = [c for c in cities if cities[c]["night_pnl_ci"][1] < 0]
+    for name, group in (("losing", loses), ("rest", [c for c in cities if c not in loses])):
+        out[name] = {"cities": group, "night_pnl": sum(cities[c]["night_pnl"] for c in group),
+                     "night_pnl_ci": ci(sum(reps[c] for c in group)) if group else None}
+    paid = u[u["experiment_group"] == CONTROL]
+    out["margin_per_order"] = paid["night_margin"].sum() / paid["night_orders"].sum()
+    out["break_even_orders"] = store_nights["store_cost"].mean() / out["margin_per_order"]
+    return out
+
+
 def integrity(u, om):
     """Things that would break the experiment itself."""
     night = om[om["is_night"] & om["since_launch"]]
@@ -298,12 +326,13 @@ def main():
         "adjusted_lift": adjusted_lift(users, boot),
         "policy": policy(users, boot, eff, night, float(store_nights["store_cost"].sum()), len(weeks),
                          load_cost_sheet()["gross_margin_on_goods"]),
+        "fee_on_by_city": fee_on_by_city(users, store_nights),
         "integrity": integrity(users, om),
         "actual_night_pnl": float(night["contribution"].sum()),
     }
     res = rounded(res)
     users.to_parquet(CLEAN / "experiment_users.parquet", index=False)
-    (REPORT / "experiment_results.json").write_text(json.dumps(res, indent=1) + "\n")
+    save_results(REPORT / "experiment_results.json", res)
     write_report(res)
 
     f = res["effects"]["frequency"]
@@ -311,16 +340,6 @@ def main():
           f"lift {f['lift_pct']:.2f}% (95% CI {f['lift_ci_pct'][0]:.2f} to {f['lift_ci_pct'][1]:.2f}), {p_eq(f['p_value'])}")
     print("Weekly lift %:", [round(w["lift_pct"], 1) for w in res["novelty"]["weeks"]])
     print(f"Everyone free vs nobody free, night P&L change: {res['policy']['pnl_change']:,.0f}")
-
-
-def rounded(x):
-    if isinstance(x, dict):
-        return {str(k): rounded(v) for k, v in x.items()}
-    if isinstance(x, (list, tuple)):
-        return [rounded(v) for v in x]
-    if isinstance(x, (float, np.floating)):
-        return float(f"{x:.8g}")
-    return x
 
 
 # ---------- the report ----------
@@ -351,7 +370,7 @@ def write_report(res):
     freq, conv, day = e["frequency"], e["conversion"], e["day_orders"]
     first, last = nov["weeks"][0], nov["weeks"][-1]
     nobody, everyone = pol["nobody_free"], pol["everyone_free"]
-    adj = res["adjusted_lift"]
+    adj, fee_on = res["adjusted_lift"], res["fee_on_by_city"]
     half_weeks = len(nov["weeks"]) // 2
 
     # Verdicts, decided by the numbers.
@@ -451,14 +470,7 @@ def write_report(res):
         "",
         "Where the change comes from:",
         "",
-        *table(["cause", "Rs"], [
-            [f"Rs {pol['fee']:.0f} fee given up on orders that would have come anyway", f"{bridge['fee_given_up']:,}"],
-            [f"Margin on the {pol['extra_orders']:,.0f} extra orders", f"{bridge['extra_orders']:,}"],
-            [f"Basket size (AOV {e['aov'][FREE]:.2f} against {e['aov'][CONTROL]:.2f})", f"{bridge['basket']:,}"],
-            ["Promo discounts (free delivery against control)", f"{bridge['promo']:,}"],
-            ["Rider and packaging cost per order", f"{bridge['rider_and_packaging']:,}"],
-            ["Saving on store cost", f"{bridge['store_cost_saving']:,}"],
-            ["**Total change**", f"**{sum(bridge.values()):,}**"]]),
+        *table(["cause", "Rs"], bridge_rows(res)),
         "",
         "The lines are rounded to whole rupees together, so they add up to the total exactly.",
         "",
@@ -483,6 +495,27 @@ def write_report(res):
         f"average of Rs {pol['weekly_change_whole_period']:,.0f} a week over the whole period.",
         "",
         f"With half the users on free delivery, as actually happened, the night P&L was Rs {res['actual_night_pnl']:,.0f}.",
+        "",
+        "### If everyone pays the fee, city by city",
+        "",
+        "The same method, one city at a time: the control users' average applied to all assigned users of the city, "
+        "minus the cost of that city's store-nights.",
+        "",
+        *table(["city, everyone paying the fee", "orders per store-night", "margin before store cost, Rs", "store cost, Rs",
+                "night P&L, Rs", "95% CI", "P&L per order"],
+               [[city, f"{c['orders_per_store_night']:.1f}", f"{c['margin_before_store']:,.0f}", f"{c['store_cost']:,.0f}",
+                 f"{c['night_pnl']:,.0f}", span(c["night_pnl_ci"], 0), f"{c['pnl_per_order']:.2f}"]
+                for city, c in sorted(fee_on["cities"].items(), key=lambda kv: kv[1]["night_pnl"])]),
+        "",
+        f"- **{' and '.join(fee_on['losing']['cities'])} lose money even with the fee on:** Rs {fee_on['losing']['night_pnl']:,.0f} together, "
+        f"and each interval is wholly below zero.",
+        f"- **{' and '.join(fee_on['rest']['cities'])} together:** Rs {fee_on['rest']['night_pnl']:,.0f} "
+        f"(95% CI Rs {span(fee_on['rest']['night_pnl_ci'], 0)}).",
+        f"- **Break-even with the fee on:** a night order makes Rs {fee_on['margin_per_order']:.2f} before store cost, so a store-night "
+        f"needs about **{fee_on['break_even_orders']:.0f} orders**. That is lower than the figure in the unit economics (M2), "
+        f"where about half the night orders paid no fee.",
+        f"- The cities add up to Rs {sum(c['night_pnl'] for c in fee_on['cities'].values()):,.0f}, slightly off the Rs {nobody['night_pnl']:,.0f} above, "
+        f"because the groups' city mix is not exactly equal.",
         "",
         "## 5. Could this result be wrong?",
         "",
@@ -515,6 +548,20 @@ def write_report(res):
         f"would react like the users in the test.",
     ]
     (REPORT / "experiment.md").write_text("\n".join(lines) + "\n")
+
+
+def bridge_rows(res):
+    """Every line between "no one free" and "everyone free", in whole rupees that add up."""
+    pol, aov = res["policy"], res["effects"]["aov"]
+    b = pol["bridge_rupees"]
+    return [
+        [f"Rs {pol['fee']:.0f} fee given up on orders that would have come anyway", f"{b['fee_given_up']:,}"],
+        [f"Margin on the {pol['extra_orders']:,.0f} extra orders", f"{b['extra_orders']:,}"],
+        [f"Basket size (AOV {aov[FREE]:.2f} against {aov[CONTROL]:.2f})", f"{b['basket']:,}"],
+        ["Promo discounts (free delivery against control)", f"{b['promo']:,}"],
+        ["Rider and packaging cost per order", f"{b['rider_and_packaging']:,}"],
+        ["Saving on store cost", f"{b['store_cost_saving']:,}"],
+        ["**Total change**", f"**{sum(b.values()):,}**"]]
 
 
 def effect_row(key, m):

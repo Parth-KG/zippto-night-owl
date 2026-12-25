@@ -141,3 +141,16 @@ def test_q09_refund_rate(sl):
     g = sl.groupby("period")
     pandas = (100 * g["refund_amount"].sum() / g["gmv"].sum()).round(2)
     assert np.allclose(sql.sort_index(), pandas.sort_index())
+
+
+def test_night_totals_by_city_and_store():
+    """The city and store tables in the report, recounted from the orders."""
+    res = json.loads((ROOT / "report" / "economics_results.json").read_text())
+    night = pd.read_parquet(CLEAN / "order_margin.parquet").query("is_night and since_launch")
+    for rows, key in ((res["cities"], "city"), (res["stores"], "store_id")):
+        assert np.isclose(sum(r["contribution"] for r in rows), night["contribution"].sum())
+        for r in rows:
+            here = night[night[key] == r[key]]
+            assert r["orders"] == len(here)
+            assert np.isclose(r["margin_per_order"], here["contribution"].mean())
+            assert np.isclose(r["before"] - r["store_cost"], r["contribution"])

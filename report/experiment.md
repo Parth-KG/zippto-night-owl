@@ -99,6 +99,22 @@ At the last week's order rates the loss is larger: Rs -91,133 a week, against an
 
 With half the users on free delivery, as actually happened, the night P&L was Rs -631,513.
 
+### If everyone pays the fee, city by city
+
+The same method, one city at a time: the control users' average applied to all assigned users of the city, minus the cost of that city's store-nights.
+
+| city, everyone paying the fee | orders per store-night | margin before store cost, Rs | store cost, Rs | night P&L, Rs | 95% CI | P&L per order |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gurugram | 21.1 | 288,698 | 515,200 | -226,502 | -249,614 to -203,665 | -47.92 |
+| Hyderabad | 21.5 | 304,329 | 515,200 | -210,871 | -235,075 to -186,978 | -43.85 |
+| Mumbai | 36.7 | 509,114 | 515,200 | -6,086 | -37,374 to 24,862 | -0.74 |
+| Bengaluru | 42.6 | 590,630 | 515,200 | 75,430 | 42,833 to 108,568 | 7.90 |
+
+- **Gurugram and Hyderabad lose money even with the fee on:** Rs -437,373 together, and each interval is wholly below zero.
+- **Bengaluru and Mumbai together:** Rs 69,344 (95% CI Rs 23,637 to 114,729).
+- **Break-even with the fee on:** a night order makes Rs 61.99 before store cost, so a store-night needs about **37 orders**. That is lower than the figure in the unit economics (M2), where about half the night orders paid no fee.
+- The cities add up to Rs -368,029, slightly off the Rs -368,266 above, because the groups' city mix is not exactly equal.
+
 ## 5. Could this result be wrong?
 
 1. **Novelty is the main risk.** The 14.85% is an average over a lift that went from 36.6% to 0.0%. It describes these weeks; it is not a forecast.

@@ -335,6 +335,86 @@
   "weekly_change_whole_period": -65506.28,
   "weekly_change_last_week_rate": -91132.913
  },
+ "fee_on_by_city": {
+  "cities": {
+   "Bengaluru": {
+    "users": 14374,
+    "night_orders": 9552.3801,
+    "orders_per_store_night": 42.644554,
+    "margin_before_store": 590630.2,
+    "store_cost": 515200.0,
+    "night_pnl": 75430.204,
+    "night_pnl_ci": [
+     42833.063,
+     108568.18
+    ],
+    "pnl_per_order": 7.8964826
+   },
+   "Gurugram": {
+    "users": 7527,
+    "night_orders": 4726.6706,
+    "orders_per_store_night": 21.101208,
+    "margin_before_store": 288697.72,
+    "store_cost": 515200.0,
+    "night_pnl": -226502.28,
+    "night_pnl_ci": [
+     -249613.58,
+     -203665.12
+    ],
+    "pnl_per_order": -47.920046
+   },
+   "Hyderabad": {
+    "users": 7458,
+    "night_orders": 4809.4205,
+    "orders_per_store_night": 21.470627,
+    "margin_before_store": 304328.9,
+    "store_cost": 515200.0,
+    "night_pnl": -210871.1,
+    "night_pnl_ci": [
+     -235074.88,
+     -186977.8
+    ],
+    "pnl_per_order": -43.845427
+   },
+   "Mumbai": {
+    "users": 12641,
+    "night_orders": 8220.4904,
+    "orders_per_store_night": 36.698618,
+    "margin_before_store": 509114.25,
+    "store_cost": 515200.0,
+    "night_pnl": -6085.7459,
+    "night_pnl_ci": [
+     -37373.783,
+     24861.991
+    ],
+    "pnl_per_order": -0.74031421
+   }
+  },
+  "losing": {
+   "cities": [
+    "Gurugram",
+    "Hyderabad"
+   ],
+   "night_pnl": -437373.37,
+   "night_pnl_ci": [
+    -470967.0,
+    -404196.52
+   ]
+  },
+  "rest": {
+   "cities": [
+    "Bengaluru",
+    "Mumbai"
+   ],
+   "night_pnl": 69344.458,
+   "night_pnl_ci": [
+    23637.241,
+    114728.56
+   ]
+  },
+  "margin_per_order": 61.985281,
+  "break_even_orders": 37.105583
+ },
  "integrity": {
   "customers_in_both_groups": 0,
   "control_night_orders_with_free_delivery": 0,

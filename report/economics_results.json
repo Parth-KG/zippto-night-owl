@@ -1,0 +1,272 @@
+{
+ "first_night": "28 Sep 2026",
+ "last_night": "22 Nov 2026",
+ "weeks": 8,
+ "store_nights": 896,
+ "store_cost_per_store_night": 2300.0,
+ "per_order": {
+  "night": {
+   "orders": 29343.0,
+   "gmv": 475.07597,
+   "discount": 10.840028,
+   "goods_margin": 102.13191,
+   "delivery_fee": 11.577719,
+   "net_revenue": 113.70963,
+   "rider_cost": 58.0,
+   "packaging_cost": 7.0,
+   "store_cost": 70.231401,
+   "contribution": -21.521775
+  },
+  "day": {
+   "orders": 144383.0,
+   "gmv": 575.30077,
+   "discount": 11.726497,
+   "goods_margin": 123.98634,
+   "delivery_fee": 15.0,
+   "net_revenue": 138.98634,
+   "rider_cost": 34.812062,
+   "packaging_cost": 7.0,
+   "store_cost": 0.0,
+   "contribution": 97.174278
+  }
+ },
+ "night_margin_before_store": 48.709627,
+ "night_total": -631513.43,
+ "day_total": 14030314.0,
+ "break_even_orders": 47.218592,
+ "orders_per_store_night": 32.748884,
+ "drivers": {
+  "Night store cost per order": -70.231401,
+  "Rider cost (night hours vs day hours)": -23.187938,
+  "Basket size (22% of the GMV difference)": -22.049456,
+  "Delivery fee (night: 25 control, 0 free delivery; day: 15)": -3.4222813,
+  "Promo discount (22% of the discount difference; NIGHT15 at night, SAVE15 by day)": 0.1950232,
+  "Packaging (same for every order)": -0.0
+ },
+ "bands": [
+  {
+   "band": "Night 00-04",
+   "margin_per_order": -21.521775
+  },
+  {
+   "band": "Morning 06-12",
+   "margin_per_order": 97.613793
+  },
+  {
+   "band": "Afternoon 12-17",
+   "margin_per_order": 98.881313
+  },
+  {
+   "band": "Evening 17-22",
+   "margin_per_order": 97.577173
+  },
+  {
+   "band": "Late evening 22-24",
+   "margin_per_order": 90.022688
+  }
+ ],
+ "cities": [
+  {
+   "city": "Hyderabad",
+   "orders": 5061.0,
+   "before": 251303.83,
+   "store_cost": 515200.0,
+   "contribution": -263896.17,
+   "orders_per_store_night": 22.59375,
+   "margin_per_order": -52.143089,
+   "share_of_loss": 41.787896
+  },
+  {
+   "city": "Gurugram",
+   "orders": 5239.0,
+   "before": 249820.05,
+   "store_cost": 515200.0,
+   "contribution": -265379.95,
+   "orders_per_store_night": 23.388393,
+   "margin_per_order": -50.654696,
+   "share_of_loss": 42.022852
+  },
+  {
+   "city": "Mumbai",
+   "orders": 8973.0,
+   "before": 430778.42,
+   "store_cost": 515200.0,
+   "contribution": -84421.581,
+   "orders_per_store_night": 40.058036,
+   "margin_per_order": -9.4084008,
+   "share_of_loss": 13.368137
+  },
+  {
+   "city": "Bengaluru",
+   "orders": 10070.0,
+   "before": 497384.28,
+   "store_cost": 515200.0,
+   "contribution": -17815.723,
+   "orders_per_store_night": 44.955357,
+   "margin_per_order": -1.769188,
+   "share_of_loss": 2.8211154
+  }
+ ],
+ "stores": [
+  {
+   "city": "Hyderabad",
+   "store_id": "SHYD02",
+   "orders": 1240.0,
+   "before": 61779.424,
+   "store_cost": 128800.0,
+   "contribution": -67020.576,
+   "orders_per_store_night": 22.142857,
+   "margin_per_order": -54.048851
+  },
+  {
+   "city": "Hyderabad",
+   "store_id": "SHYD00",
+   "orders": 1260.0,
+   "before": 60986.508,
+   "store_cost": 128800.0,
+   "contribution": -67813.492,
+   "orders_per_store_night": 22.5,
+   "margin_per_order": -53.820232
+  },
+  {
+   "city": "Gurugram",
+   "store_id": "SGUR00",
+   "orders": 1269.0,
+   "before": 61383.37,
+   "store_cost": 128800.0,
+   "contribution": -67416.63,
+   "orders_per_store_night": 22.660714,
+   "margin_per_order": -53.125792
+  },
+  {
+   "city": "Hyderabad",
+   "store_id": "SHYD01",
+   "orders": 1263.0,
+   "before": 62729.845,
+   "store_cost": 128800.0,
+   "contribution": -66070.155,
+   "orders_per_store_night": 22.553571,
+   "margin_per_order": -52.312078
+  },
+  {
+   "city": "Gurugram",
+   "store_id": "SGUR01",
+   "orders": 1340.0,
+   "before": 61363.183,
+   "store_cost": 128800.0,
+   "contribution": -67436.817,
+   "orders_per_store_night": 23.928571,
+   "margin_per_order": -50.325983
+  },
+  {
+   "city": "Gurugram",
+   "store_id": "SGUR03",
+   "orders": 1322.0,
+   "before": 62508.339,
+   "store_cost": 128800.0,
+   "contribution": -66291.661,
+   "orders_per_store_night": 23.607143,
+   "margin_per_order": -50.144978
+  },
+  {
+   "city": "Gurugram",
+   "store_id": "SGUR02",
+   "orders": 1308.0,
+   "before": 64565.157,
+   "store_cost": 128800.0,
+   "contribution": -64234.843,
+   "orders_per_store_night": 23.357143,
+   "margin_per_order": -49.109207
+  },
+  {
+   "city": "Hyderabad",
+   "store_id": "SHYD03",
+   "orders": 1298.0,
+   "before": 65808.048,
+   "store_cost": 128800.0,
+   "contribution": -62991.952,
+   "orders_per_store_night": 23.178571,
+   "margin_per_order": -48.530009
+  },
+  {
+   "city": "Mumbai",
+   "store_id": "SMUM03",
+   "orders": 2245.0,
+   "before": 102739.1,
+   "store_cost": 128800.0,
+   "contribution": -26060.898,
+   "orders_per_store_night": 40.089286,
+   "margin_per_order": -11.608418
+  },
+  {
+   "city": "Mumbai",
+   "store_id": "SMUM00",
+   "orders": 2169.0,
+   "before": 106967.3,
+   "store_cost": 128800.0,
+   "contribution": -21832.701,
+   "orders_per_store_night": 38.732143,
+   "margin_per_order": -10.065791
+  },
+  {
+   "city": "Mumbai",
+   "store_id": "SMUM01",
+   "orders": 2248.0,
+   "before": 106810.26,
+   "store_cost": 128800.0,
+   "contribution": -21989.735,
+   "orders_per_store_night": 40.142857,
+   "margin_per_order": -9.7819107
+  },
+  {
+   "city": "Mumbai",
+   "store_id": "SMUM02",
+   "orders": 2311.0,
+   "before": 114261.75,
+   "store_cost": 128800.0,
+   "contribution": -14538.246,
+   "orders_per_store_night": 41.267857,
+   "margin_per_order": -6.2908898
+  },
+  {
+   "city": "Bengaluru",
+   "store_id": "SBEN02",
+   "orders": 2494.0,
+   "before": 121944.4,
+   "store_cost": 128800.0,
+   "contribution": -6855.6,
+   "orders_per_store_night": 44.535714,
+   "margin_per_order": -2.7488372
+  },
+  {
+   "city": "Bengaluru",
+   "store_id": "SBEN00",
+   "orders": 2517.0,
+   "before": 122847.38,
+   "store_cost": 128800.0,
+   "contribution": -5952.6188,
+   "orders_per_store_night": 44.946429,
+   "margin_per_order": -2.3649658
+  },
+  {
+   "city": "Bengaluru",
+   "store_id": "SBEN03",
+   "orders": 2471.0,
+   "before": 123155.88,
+   "store_cost": 128800.0,
+   "contribution": -5644.1204,
+   "orders_per_store_night": 44.125,
+   "margin_per_order": -2.2841442
+  },
+  {
+   "city": "Bengaluru",
+   "store_id": "SBEN01",
+   "orders": 2588.0,
+   "before": 129436.62,
+   "store_cost": 128800.0,
+   "contribution": 636.6164,
+   "orders_per_store_night": 46.214286,
+   "margin_per_order": 0.24598779
+  }
+ ]
+}

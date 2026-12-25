@@ -57,3 +57,18 @@ def load_rider_cost():
 def load_cost_sheet():
     with open(RAW / "cost_sheet.json") as f:
         return json.load(f)
+
+
+def rounded(x):
+    """Floats to 8 significant digits, so a rebuild writes exactly the same file."""
+    if isinstance(x, dict):
+        return {str(k): rounded(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [rounded(v) for v in x]
+    if isinstance(x, float):  # numpy floats are floats too
+        return float(f"{x:.8g}")
+    return x
+
+
+def save_results(path, results):
+    path.write_text(json.dumps(results, indent=1) + "\n")

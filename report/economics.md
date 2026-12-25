@@ -78,6 +78,42 @@ The store cost is fixed per store-night, so it weighs most where a store gets fe
 
 Most negative margin per night order: **Hyderabad** (-52.14).
 
+### Where the night loss comes from
+
+Totals in rupees since launch:
+
+| city | night orders | margin before store cost | night store cost | night result | share of the loss |
+|---|---:|---:|---:|---:|---:|
+| Hyderabad | 5,061 | 251,303.83 | 515,200.00 | -263,896.17 | 41.79% |
+| Gurugram | 5,239 | 249,820.05 | 515,200.00 | -265,379.95 | 42.02% |
+| Mumbai | 8,973 | 430,778.42 | 515,200.00 | -84,421.58 | 13.37% |
+| Bengaluru | 10,070 | 497,384.28 | 515,200.00 | -17,815.72 | 2.82% |
+
+Every city's night orders make money before the store cost. Closing a store at night saves money only if its store cost stops too.
+
+### Night margin by store
+
+| store | city | night orders | night orders per store-night | night margin per order | night result |
+|---|---|---:|---:|---:|---:|
+| SHYD02 | Hyderabad | 1,240 | 22.14 | -54.05 | -67,020.58 |
+| SHYD00 | Hyderabad | 1,260 | 22.50 | -53.82 | -67,813.49 |
+| SGUR00 | Gurugram | 1,269 | 22.66 | -53.13 | -67,416.63 |
+| SHYD01 | Hyderabad | 1,263 | 22.55 | -52.31 | -66,070.15 |
+| SGUR01 | Gurugram | 1,340 | 23.93 | -50.33 | -67,436.82 |
+| SGUR03 | Gurugram | 1,322 | 23.61 | -50.14 | -66,291.66 |
+| SGUR02 | Gurugram | 1,308 | 23.36 | -49.11 | -64,234.84 |
+| SHYD03 | Hyderabad | 1,298 | 23.18 | -48.53 | -62,991.95 |
+| SMUM03 | Mumbai | 2,245 | 40.09 | -11.61 | -26,060.90 |
+| SMUM00 | Mumbai | 2,169 | 38.73 | -10.07 | -21,832.70 |
+| SMUM01 | Mumbai | 2,248 | 40.14 | -9.78 | -21,989.74 |
+| SMUM02 | Mumbai | 2,311 | 41.27 | -6.29 | -14,538.25 |
+| SBEN02 | Bengaluru | 2,494 | 44.54 | -2.75 | -6,855.60 |
+| SBEN00 | Bengaluru | 2,517 | 44.95 | -2.36 | -5,952.62 |
+| SBEN03 | Bengaluru | 2,471 | 44.12 | -2.28 | -5,644.12 |
+| SBEN01 | Bengaluru | 2,588 | 46.21 | 0.25 | 636.62 |
+
+1 of 16 night stores covers its cost: SBEN01.
+
 ### Margin per order by city and hour band
 
 | city | Night 00-04 | Morning 06-12 | Afternoon 12-17 | Evening 17-22 | Late evening 22-24 |

@@ -20,13 +20,14 @@ Outputs
 - data/clean/order_margin.parquet   one row per delivered order with every cost line
 - data/clean/store_nights.parquet   one row per night-enabled store per night since launch
 - report/economics.md               the M2 tables
+- report/economics_results.json     the same numbers, for the report and the CFO memo
 """
 
 import numpy as np
 import pandas as pd
 
 from clean import CLEAN, LAUNCH, REPORT, WEEK1_START
-from load import load_cost_sheet
+from load import load_cost_sheet, rounded, save_results
 
 # Hour bands. The edges follow the rider-cost tiers (00-04, 04-06 and 22-24 cost
 # more than 06-22). There are no orders between 04:00 and 06:00.
@@ -201,6 +202,25 @@ def write_report(om, sn, stores, cost):
     city_band = sl.pivot_table(index="city", columns="hour_band", values="contribution", aggfunc="mean", observed=True)
     city_band = city_band.loc[city.index]
 
+    # Where the night loss comes from: totals by city, and every store on its own.
+    def night_totals(by):
+        g_ = night.assign(before=night["contribution"] + night["store_cost"]).groupby(by)
+        t = g_[["before", "store_cost", "contribution"]].sum()
+        t.insert(0, "orders", g_.size())
+        t["orders_per_store_night"] = t["orders"] / sn.groupby(by).size()
+        t["margin_per_order"] = t["contribution"] / t["orders"]
+        return t
+
+    city_total = night_totals("city").loc[city.index]
+    city_total["share_of_loss"] = 100 * city_total["contribution"] / city_total["contribution"].sum()
+    store = night_totals(["city", "store_id"]).sort_values("margin_per_order").reset_index()
+    ct = city_total[["orders", "before", "store_cost", "contribution", "share_of_loss"]].copy()
+    ct.columns = ["night orders", "margin before store cost", "night store cost", "night result", "share of the loss"]
+    st = store[["store_id", "city", "orders", "orders_per_store_night", "margin_per_order", "contribution"]].set_index("store_id")
+    st.columns = ["city", "night orders", "night orders per store-night", "night margin per order", "night result"]
+    st.index.name = "store"
+    above = store[store["margin_per_order"] >= 0]
+
     by_group = per_order(night, "experiment_group").rename_axis("experiment group")[["orders", "delivery_fee", "net_revenue", "contribution"]]
     by_group.columns = ["night orders", "delivery fee", "net revenue", "margin per order"]
 
@@ -287,6 +307,22 @@ def write_report(om, sn, stores, cost):
         "",
         f"Most negative margin per night order: **{worst_city}** ({money(city.iloc[0]['night margin per order'])}).",
         "",
+        "### Where the night loss comes from",
+        "",
+        "Totals in rupees since launch:",
+        "",
+        md_table(ct, money_cols=("margin before store cost", "night store cost", "night result"),
+                 int_cols=("night orders",), pct_cols=("share of the loss",)),
+        "",
+        "Every city's night orders make money before the store cost. Closing a store at night saves money only if its "
+        "store cost stops too.",
+        "",
+        "### Night margin by store",
+        "",
+        md_table(st, money_cols=("night orders per store-night", "night margin per order", "night result"), int_cols=("night orders",)),
+        "",
+        f"{len(above)} of {len(store)} night stores covers its cost: {', '.join(above['store_id']) or 'none'}.",
+        "",
         "### Margin per order by city and hour band",
         "",
         md_table(city_band, money_cols=tuple(city_band.columns)),
@@ -307,6 +343,21 @@ def write_report(om, sn, stores, cost):
     if (sens["night"] < 0).all() != (sens["night"].iloc[0] < 0) or (sens["day"] > 0).all() != (sens["day"].iloc[0] > 0):
         lines[-1] = "Refund treatment changes the sign of at least one margin; see the table."
     (REPORT / "economics.md").write_text("\n".join(lines) + "\n")
+
+    records = lambda df: df.astype({c: float for c in df.select_dtypes("number").columns}).to_dict("records")
+    save_results(REPORT / "economics_results.json", rounded({
+        "first_night": f"{sn['night_date'].min():%d %b %Y}", "last_night": f"{sn['night_date'].max():%d %b %Y}",
+        "weeks": int(sn["week"].nunique()), "store_nights": len(sn),
+        "store_cost_per_store_night": float(cost["night_store_cost_per_store_per_night_inr"]),
+        "per_order": {period: pp.loc[period].to_dict() for period in ("night", "day")},
+        "night_margin_before_store": float(before_store),
+        "night_total": float(night["contribution"].sum()), "day_total": float(day["contribution"].sum()),
+        "break_even_orders": float(break_even), "orders_per_store_night": float(sn["night_orders"].mean()),
+        "drivers": gap_sorted.to_dict(),
+        "bands": [{"band": b, "margin_per_order": float(m)} for b, m in band["margin per order"].items()],
+        "cities": records(city_total.reset_index()),
+        "stores": records(store),
+    }))
 
     print(f"Night margin per order {money(n_cm)}, day {money(d_cm)}; worst city {worst_city}")
     print(f"Store-nights {len(sn):,}, zero-order {len(empty):,}, non-night-store night orders {non_night_store:,}, "
