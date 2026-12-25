@@ -293,9 +293,10 @@ def write_report(log, near_breakdown, checks, info):
         "|---|---|---:|---:|---:|---:|---|",
     ]
     for row in log.rows:
+        why = row["why"].replace("'<order_id>-R'", "`<order_id>-R`")  # as code, or Markdown hides it as an HTML tag
         lines.append(
             f"| {row['step_no']} | {row['step']} | {row['rows_before']:,} | {row['rows_after']:,} | "
-            f"{row['rows_removed']:,} | {row['rows_affected']:,} | {row['why']} |"
+            f"{row['rows_removed']:,} | {row['rows_affected']:,} | {why} |"
         )
     lines += [
         "",
