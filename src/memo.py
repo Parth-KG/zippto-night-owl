@@ -26,8 +26,8 @@ def load_results():
 def answer(q, field):
     """One value from the summary table in report/answers.md, exactly as printed there."""
     summary = (REPORT / "answers.md").read_text().split("## Queries")[0]
-    row = next(line for line in summary.splitlines() if line.startswith(f"| {q} |"))
-    return re.search(rf"{field}:? (-?[\d,.]*\d)", row).group(1)
+    cell = next(line for line in summary.splitlines() if line.startswith(f"| {q} |")).split("|")[-2]
+    return re.search(rf"{field}:? ?(-?[\d,.]*\d)", cell).group(1)
 
 
 def join(names):
@@ -46,8 +46,7 @@ def check_decision(econ, exp):
     return pause
 
 
-def main():
-    econ, exp = load_results()
+def build(econ, exp):
     pause_stores = check_decision(econ, exp)
     night, day = econ["per_order"]["night"], econ["per_order"]["day"]
     pol, fee_on, nov = exp["policy"], exp["fee_on_by_city"], exp["novelty"]["weeks"]
@@ -123,8 +122,12 @@ def main():
         f"- **Free delivery:** a longer test where the lift holds above {pol['break_even_lift_pct']:.1f}%.",
         "- **Habit:** a test that keeps night delivery out of some areas and shows customers order more overall where it runs.",
     ]
-    (REPORT / "cfo_memo.md").write_text("\n".join(lines) + "\n")
-    print(f"Wrote report/cfo_memo.md ({sum(len(line.split()) for line in lines)} words)")
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    (REPORT / "cfo_memo.md").write_text(build(*load_results()))
+    print("Wrote report/cfo_memo.md")
 
 
 if __name__ == "__main__":

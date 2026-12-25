@@ -1,6 +1,6 @@
 PY = .venv/bin/python
 
-.PHONY: setup data clean economics experiment dashboard-data dashboard answers memo test
+.PHONY: setup data clean economics experiment dashboard-data dashboard answers memo report test
 
 setup:
 	python3 -m venv .venv
@@ -29,6 +29,9 @@ answers:
 
 memo:
 	$(PY) src/memo.py
+
+report:
+	$(PY) src/report.py
 
 test:
 	$(PY) -m pytest -q tests
