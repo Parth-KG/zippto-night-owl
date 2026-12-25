@@ -95,7 +95,7 @@ def main():
     n_spellings = df["city"].nunique()
     changed = int((df["city"] != df["city_clean"]).sum())
     log.add("city_names", "Standardise city names", n, n, changed,
-            f"{n_spellings} spellings mapped to 4 cities (trim spaces, lower-case, then map "
+            f"{n_spellings} spellings mapped to {df['city_clean'].nunique()} cities (trim spaces, lower-case, then map "
             f"aliases such as Bombay, BLR, Gurgaon, Hyd). No rows removed.")
 
     # 3. Time zones. legacy_pos writes UTC ('...T13:17:47Z'); the app writes IST.
@@ -107,12 +107,12 @@ def main():
             "Rows from legacy_pos are stamped in UTC. Add 5 h 30 min so every row is in IST "
             "before tagging night (00:00 to 04:00 IST is 18:30 to 22:30 UTC the day before).")
 
-    # 4. Exact duplicates: all 15 raw columns identical.
+    # 4. Exact duplicates: all raw columns identical.
     before = len(df)
     exact = df.duplicated(subset=raw_columns, keep="first")
     df = df[~exact].copy()
     log.add("exact_duplicates", "Remove exact duplicate rows", before, len(df), int(exact.sum()),
-            "All 15 raw columns match an earlier row: the same order written twice. Keep the first copy.")
+            f"All {len(raw_columns)} raw columns match an earlier row: the same order written twice. Keep the first copy.")
 
     # 5. Near-duplicates: the same order once the city and time zone are fixed.
     match_on = [
@@ -238,9 +238,10 @@ def run_checks(o):
         .merge(riders.rename(columns={"city": "rider_city"}), on="rider_id", how="left")
         .merge(experiment[["customer_id", "experiment_group"]], on="customer_id", how="left")
     )
-    expected_fee = pd.Series(15.0, index=m.index)
-    expected_fee[m["is_night"] & (m["experiment_group"] == "control")] = 25.0
-    expected_fee[m["is_night"] & (m["experiment_group"] == "free_delivery")] = 0.0
+    day_fee, control_fee, free_fee = 15.0, 25.0, 0.0
+    expected_fee = pd.Series(day_fee, index=m.index)
+    expected_fee[m["is_night"] & (m["experiment_group"] == "control")] = control_fee
+    expected_fee[m["is_night"] & (m["experiment_group"] == "free_delivery")] = free_fee
 
     checks = [
         ("order_id repeats", o["order_id"].duplicated().sum()),
@@ -252,7 +253,7 @@ def run_checks(o):
         ("refund larger than the order's GMV", (o["refund_amount"] > o["gmv"] + 1e-9).sum()),
         ("night order (00:00 to 04:00 IST) before launch", (o["is_night"] & ~o["since_launch"]).sum()),
         ("night order from a store that is not night-enabled", (m["is_night"] & ~m["night_enabled"]).sum()),
-        ("delivery fee breaks the rule (day 15, night control 25, night free_delivery 0)",
+        (f"delivery fee breaks the rule (day {day_fee:.0f}, night control {control_fee:.0f}, night free_delivery {free_fee:.0f})",
          (m["delivery_fee"] != expected_fee).sum()),
         ("customer missing from customers.csv", (~o["customer_id"].isin(customers["customer_id"])).sum()),
         ("customer missing from experiment_assignment.csv", (~o["customer_id"].isin(experiment["customer_id"])).sum()),
@@ -338,7 +339,7 @@ def write_report(log, near_breakdown, checks, info):
     lines += [
         "",
         "The pre-launch night check is the test of the time-zone fix: night delivery did not exist before "
-        "28 Sep 2026, so any order between 00:00 and 04:00 IST before then would mean a UTC row was not converted.",
+        f"{LAUNCH:%d %b %Y}, so any order between 00:00 and 04:00 IST before then would mean a UTC row was not converted.",
         "",
         "## Coverage",
         "",

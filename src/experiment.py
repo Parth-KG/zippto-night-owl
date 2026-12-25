@@ -415,7 +415,7 @@ def write_report(res):
         f"Group sizes: {r['sizes'][FREE]:,} free delivery, {r['sizes'][CONTROL]:,} control. Sample-ratio-mismatch test against "
         f"a 50/50 split: {p_eq(r['srm_p'])}, {'no sign of a broken split' if r['srm_p'] >= limit else 'the split looks broken'}.",
         "",
-        *table(["before launch (weeks 1 to 8)", "free delivery", "control", "p-value", "check"],
+        *table([f"before launch (weeks 1 to {first['week'] - 1})", "free delivery", "control", "p-value", "check"],
                [[name, fmt.format(k * m["free_delivery"]), fmt.format(k * m["control"]), p_text(m["p_value"]), flag(m["p_value"])]
                 for name, m, fmt, k in checks]
                + [[f"City mix: {c}", f"{r['city_share_pct'][FREE][c]:.2f}%", f"{r['city_share_pct'][CONTROL][c]:.2f}%", "", ""]

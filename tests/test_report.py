@@ -27,10 +27,13 @@ import report as full_report
 NUMBER = r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?!\w)"
 
 # Digits that are names or definitions, not results.
-NOT_RESULTS = [r"\d\d:\d\d to \d\d:\d\d(?: IST)?", r"\d\d:\d\d(?: IST)?", r"95% (?:CI|interval|confidence)", r"\bM\d\b", r"\bQ\d+\b", r"< 0\.001"]
+NOT_RESULTS = [r"\d\d:\d\d to \d\d:\d\d(?: IST)?", r"\d\d:\d\d(?: IST)?", r"95% (?:CI|interval|confidence|bootstrap)", r"\bM\d\b", r"\bQ\d+\b", r"< 0\.001"]
 # In the scripts, also: section and figure numbers, list numbers, file names, colours and number formats...
 LABELS = [r"^## \d\. ", r"^\s*(?:\*\*)?\d\. ?", r"\n\d\. ", r"^Figure \d\.", r"\(section \d\)", r"The 12 questions", r"m7\.md",
-          r"#[0-9a-f]{6}", r"\{:\.\df\}"]
+          r"#[0-9a-f]{6}", r"\{:,?\.\df\}", r"\.(?:json|csv)",
+          # definitions: the two fixed dates, hour bands, the UTC offset, "1+ order", significance level, the 50/50 split
+          r"^\d{4}-\d\d-\d\d .*:00$", r"^[A-Z][a-z ]+ \d\d-\d\d$", r"orders 04-06", r"5 h 30 min", r"\b1\+ (?:night )?order", r"\(0\.05 divided by",
+          r"\ba 50/50 split", r"\(weeks 1 to ", r"discount below 0|all should be 0|net GMV (?:is )?0", r"^datetime64\[\w+\]$|^ISO8601$"]
 MARKUP = r"<h2|<section|<pre|<!doctype|base64|\\1|\[\^"  # ...and strings that are HTML or search patterns
 
 
@@ -245,7 +248,7 @@ def text_in(path):
     return [(n.lineno, n.value) for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in skip]
 
 
-@pytest.mark.parametrize("script", ["memo.py", "report.py", "charts.py"])
+@pytest.mark.parametrize("script", ["clean.py", "answers.py", "economics.py", "experiment.py", "memo.py", "charts.py", "report.py"])
 def test_no_number_is_typed_into_the_text(script):
     typed = []
     for line, text in text_in(ROOT / "src" / script):
