@@ -27,6 +27,7 @@ figure img { width: 100%; display: block; }
 figcaption { font-size: 8.5pt; color: #444; margin-top: 3pt; }
 .memo { break-before: page; break-after: page; font-size: 8.8pt; line-height: 1.33; }
 .memo h2 { margin-top: 0; font-size: 13.5pt; }
+.memo + h2 { margin-top: 0; }
 .memo h3 { font-size: 10.5pt; margin: 7pt 0 2pt; }
 .memo p, .memo ol, .memo ul { margin-bottom: 4pt; }
 .memo li { margin-bottom: 1.5pt; }

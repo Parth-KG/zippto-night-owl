@@ -62,7 +62,7 @@ contribution  = net revenue - rider cost (by IST hour) - packaging - night store
 
 ## Report and CFO memo
 
-- `src/report.py` joins the report files into one document. It calculates nothing: the text reads every number from the result files.
+- `src/report.py` joins the report files into one document. It calculates nothing: the text reads every number from the result files. Its last section, `report/m7.md`, is written by hand, and a test checks its numbers against the data.
 - `src/memo.py` stops if the data no longer supports the decision, for example if a store in a paused city starts to make money.
 - `tests/test_report.py` compares every number in the memo and the report with its source, checks that the free delivery bridge adds up, and fails if a number is typed into the text.
 
