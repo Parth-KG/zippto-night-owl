@@ -195,11 +195,12 @@ def test_every_number_in_m7_matches_its_source(known):
     """M7 is written by hand, so its numbers are checked against the raw file, the cleaned orders and the results."""
     text = read("m7.md")
     b = json.loads(read("experiment_results.json"))["policy"]["bridge_rupees"]
-    sums = re.findall(r"(-[\d,]+(?: \+ [\d,]+)+) (?:=|is) (-[\d,]+)", text)
-    assert len(sums) == 2
+    sums = re.findall(r"(-[\d,]+(?: \+ [\d,]+)+) is (-[\d,]+)", text)
+    assert len(sums) == 1
     for parts, total in sums:
         assert sum(value(p) for p in parts.split(" + ")) == value(total)
-    assert [value(p) for p in sums[1][0].split(" + ")] == [b[k] for k in ("fee_given_up", "extra_orders", "basket", "promo")]
+    assert [value(p) for p in sums[0][0].split(" + ")] == [b["fee_given_up"], b["extra_orders"]]
+    assert f"baskets (Rs {b['basket']:,}) and slightly smaller promo discounts (Rs {b['promo']:,})" in text
 
     raw = pd.read_csv(RAW / "orders.csv", usecols=["order_id", "status", "is_test"])
     refunds, tests = raw[raw["status"] == "REFUNDED"], raw[raw["is_test"]]
